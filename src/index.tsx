@@ -832,6 +832,10 @@ export function generateTrigger(
       'onPointerCancel',
       'onMouseEnter',
       'onMouseLeave',
+      // A wrapping hover trigger needs the pointer type: a mouse pointer is
+      // what turns its hover back on after a tap.
+      'onPointerEnter',
+      'onPointerLeave',
       'onFocus',
       'onBlur',
     ];

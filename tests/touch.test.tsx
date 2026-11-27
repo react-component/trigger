@@ -122,7 +122,7 @@ describe('Trigger.Touch', () => {
     expect(popup()).toBeFalsy();
   });
 
-  it('opens on a tap when it wraps another trigger', () => {
+  function renderNested() {
     render(
       <Trigger
         action={['hover']}
@@ -139,11 +139,30 @@ describe('Trigger.Touch', () => {
       </Trigger>,
     );
 
-    tap(document.querySelector('.target'));
+    return document.querySelector('.target');
+  }
+
+  const outerPopup = () => document.querySelector('.outer').parentElement;
+
+  it('opens on a tap when it wraps another trigger', () => {
+    tap(renderNested());
     flush();
 
-    expect(document.querySelector('.outer').parentElement).not.toHaveClass(
-      'rc-trigger-popup-hidden',
-    );
+    expect(outerPopup()).not.toHaveClass('rc-trigger-popup-hidden');
+  });
+
+  it('opens on a mouse hover after a tap when it wraps another trigger', () => {
+    const target = renderNested();
+    tap(target);
+    flush();
+    tap(target);
+    flush();
+    expect(outerPopup()).toHaveClass('rc-trigger-popup-hidden');
+
+    firePointer(target, 'pointerover', 'mouse');
+    fireEvent.mouseEnter(target);
+    flush();
+
+    expect(outerPopup()).not.toHaveClass('rc-trigger-popup-hidden');
   });
 });
