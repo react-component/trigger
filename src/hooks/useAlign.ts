@@ -189,7 +189,6 @@ export default function useAlign(
       const originOverflowX = popupElement.style.overflowX;
       const originOverflowY = popupElement.style.overflowY;
 
-
       // Placement
       const placementInfo: AlignType = {
         ...builtinPlacements[placement],
@@ -751,7 +750,14 @@ export default function useAlign(
     }));
   };
 
-  useLayoutEffect(resetReady, [placement]);
+  const prevPlacementRef = React.useRef(placement);
+
+  useLayoutEffect(() => {
+    if (prevPlacementRef.current !== placement) {
+      prevPlacementRef.current = placement;
+      resetReady();
+    }
+  }, [placement]);
 
   useLayoutEffect(() => {
     if (!open) {
