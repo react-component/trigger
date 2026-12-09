@@ -746,7 +746,7 @@ export default function useAlign(
   const resetReady = () => {
     setOffsetInfo((ori) => (ori.ready ? { ...ori, ready: false } : ori));
   };
-  // Avoid `inMotion` sticking at true when the effect reconnects (Activity / StrictMode)
+  // Only reset `ready` when placement actually changes, not on effect reconnect (e.g. Activity)
   const prevPlacementRef = React.useRef(placement);
 
   useLayoutEffect(() => {

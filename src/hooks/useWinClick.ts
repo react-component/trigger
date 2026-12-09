@@ -23,7 +23,9 @@ export default function useWinClick(
 
   // Click to hide is special action since click popup element should not hide
   React.useEffect(() => {
-    if (clickToHide && popupEle && (!mask || maskClosable)) {
+    // Skip detached popup elements (e.g. unmounted by autoDestroy) so effect
+    // reconnection (e.g. Activity) does not bind stale listeners or warn about shadow root.
+    if (clickToHide && popupEle?.isConnected && (!mask || maskClosable)) {
       const onPointerDown = () => {
         popupPointerDownRef.current = false;
       };
