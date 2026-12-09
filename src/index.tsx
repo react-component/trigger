@@ -433,6 +433,7 @@ export function generateTrigger(
 
     // ========================== Motion ============================
     const [inMotion, setInMotion] = React.useState(false);
+    // Avoid `inMotion` sticking at true when the effect reconnects (Activity / StrictMode)
     const prevOpenRef = React.useRef(false);
 
     useLayoutEffect(() => {
