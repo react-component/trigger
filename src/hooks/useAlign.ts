@@ -189,7 +189,6 @@ export default function useAlign(
       const originOverflowX = popupElement.style.overflowX;
       const originOverflowY = popupElement.style.overflowY;
 
-
       // Placement
       const placementInfo: AlignType = {
         ...builtinPlacements[placement],
@@ -745,13 +744,17 @@ export default function useAlign(
 
   // Reset ready status when placement & open changed
   const resetReady = () => {
-    setOffsetInfo((ori) => ({
-      ...ori,
-      ready: false,
-    }));
+    setOffsetInfo((ori) => (ori.ready ? { ...ori, ready: false } : ori));
   };
+  // Only reset `ready` when placement actually changes, not on effect reconnect (e.g. Activity)
+  const prevPlacementRef = React.useRef(placement);
 
-  useLayoutEffect(resetReady, [placement]);
+  useLayoutEffect(() => {
+    if (prevPlacementRef.current !== placement) {
+      prevPlacementRef.current = placement;
+      resetReady();
+    }
+  }, [placement]);
 
   useLayoutEffect(() => {
     if (!open) {

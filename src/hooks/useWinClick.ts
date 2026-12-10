@@ -51,8 +51,14 @@ export default function useWinClick(
         targetShadowRoot.addEventListener('contextmenu', onTriggerClose, true);
       }
 
-      // Warning if target and popup not in same root
-      if (process.env.NODE_ENV !== 'production' && targetEle) {
+      // Warning if target and popup not in same root.
+      // Check `isConnected` so detached popups (e.g. after autoDestroy + Activity reconnect)
+      // or nested portals still queued for DOM insertion do not trigger false warnings.
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        targetEle?.isConnected &&
+        popupEle.isConnected
+      ) {
         const targetRoot = targetEle.getRootNode?.();
         const popupRoot = popupEle.getRootNode?.();
 
@@ -63,6 +69,7 @@ export default function useWinClick(
       }
 
       return () => {
+        popupPointerDownRef.current = false;
         win.removeEventListener('pointerdown', onPointerDown, true);
         win.removeEventListener('mousedown', onTriggerClose, true);
         win.removeEventListener('contextmenu', onTriggerClose, true);
