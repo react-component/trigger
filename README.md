@@ -106,6 +106,14 @@ Then open `http://localhost:8000`.
 | onPopupClick               | Called when popup is clicked.                                             | `React.MouseEventHandler<HTMLDivElement>` | -                  |
 | onPopupVisibleChange       | Deprecated. Use `onOpenChange` instead.                                   | `(visible) => void`                       | -                  |
 
+### Popup overflow
+
+Set `popupAlign.overflow.adjustX` or `adjustY` to `true` to allow the popup to
+try the opposite alignment on that axis. Set `shiftX` or `shiftY` to `true` to
+allow it to slide along that axis without changing its alignment points.
+For example, centered horizontal points stay centered when flipped; use
+`shiftX: true` if a centered popup should be allowed to slide horizontally.
+
 ## Development
 
 ```bash

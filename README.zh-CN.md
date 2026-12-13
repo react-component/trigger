@@ -106,6 +106,11 @@ npm start
 | onPopupClick               | 点击弹层时调用。                                             | `React.MouseEventHandler<HTMLDivElement>` | -                  |
 | onPopupVisibleChange       | 已废弃。请使用 `onOpenChange`。                                   | `(visible) => void`                       | -                  |
 
+### 弹出层溢出
+
+将 `popupAlign.overflow.adjustX` 或 `adjustY` 设为 `true`，允许弹出层在对应轴上尝试反向对齐。将 `shiftX` 或 `shiftY` 设为 `true`，允许弹出层沿对应轴平移，而不改变对齐点。
+例如，水平方向的居中对齐点翻转后仍然居中；如果希望居中的弹出层可以水平平移，请使用 `shiftX: true`。
+
 ## 本地开发
 
 ```bash
