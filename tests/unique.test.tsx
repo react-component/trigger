@@ -211,7 +211,7 @@ describe('Trigger.Unique', () => {
     );
     expect(uniqueContainer).toBeTruthy();
     expect(uniqueContainer).toHaveStyle({
-      backgroundColor: 'red',
+      backgroundColor: 'rgb(255, 0, 0)',
       border: '1px solid blue',
     });
   });
