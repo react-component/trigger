@@ -213,8 +213,8 @@ describe('Trigger.Arrow', () => {
 
       const arrowDom = document.querySelector('.rc-trigger-popup-arrow');
       expect(arrowDom).toHaveStyle({
-        color: 'red',
-        backgroundColor: 'blue',
+        color: 'rgb(255, 0, 0)',
+        backgroundColor: 'rgb(0, 0, 255)',
       });
     });
 
@@ -244,8 +244,8 @@ describe('Trigger.Arrow', () => {
       // Should have both align style (left: 0) and custom style
       expect(arrowDom).toHaveStyle({
         left: 0,
-        color: 'red',
-        backgroundColor: 'blue',
+        color: 'rgb(255, 0, 0)',
+        backgroundColor: 'rgb(0, 0, 255)',
       });
     });
   });
