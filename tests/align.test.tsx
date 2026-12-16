@@ -331,6 +331,36 @@ describe('Trigger.Align', () => {
     });
   });
 
+  it('dynamicInset keeps popup edge on whole pixel when size is decimal', async () => {
+    rectWidth = 33.7;
+    rectHeight = 55.9;
+
+    render(
+      <Trigger
+        popupVisible
+        popup={<span className="bamboo" />}
+        popupAlign={{
+          points: ['br', 'tr'],
+          dynamicInset: true,
+        }}
+      >
+        <div />
+      </Trigger>,
+    );
+
+    await awaitFakeTimer();
+
+    const popup = document.querySelector<HTMLElement>('.rc-trigger-popup');
+    const right = parseFloat(popup.style.right);
+    const bottom = parseFloat(popup.style.bottom);
+
+    // Mirror rect (right: 0; bottom: 0) ends at 200, popup measured at 100,
+    // so the container is 100px. With `right` / `bottom` the popup must land
+    // on the same whole pixels as the floored `left` (0) / `top` (-56).
+    expect(100 - right - rectWidth).toBeCloseTo(0);
+    expect(100 - bottom - rectHeight).toBeCloseTo(-56);
+  });
+
   it('both adjustX and adjustY should get correct points', async () => {
     // Set target position to top left corner to force flip to bottom right
     rectX = 0;

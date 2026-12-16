@@ -698,21 +698,23 @@ export default function useAlign(
 
       onPopupAlign?.(popupEle, nextAlignInfo);
 
-      // Additional calculate right & bottom position
-      let offsetX4Right =
-        popupMirrorRect.right - popupRect.x - (nextOffsetX + popupRect.width);
-      let offsetY4Bottom =
-        popupMirrorRect.bottom - popupRect.y - (nextOffsetY + popupRect.height);
-
       if (scaleX === 1) {
         nextOffsetX = Math.floor(nextOffsetX);
-        offsetX4Right = Math.floor(offsetX4Right);
       }
 
       if (scaleY === 1) {
         nextOffsetY = Math.floor(nextOffsetY);
-        offsetY4Bottom = Math.floor(offsetY4Bottom);
       }
+
+      // Additional calculate right & bottom position.
+      // Derive them from the floored left & top instead of flooring them on
+      // their own: with `dynamicInset` the popup is placed by `right` / `bottom`,
+      // and a fractional popup size would otherwise leave its left / top edge
+      // on a sub-pixel, shifting and blurring the content by ~1px.
+      const offsetX4Right =
+        popupMirrorRect.right - popupRect.x - (nextOffsetX + popupRect.width);
+      const offsetY4Bottom =
+        popupMirrorRect.bottom - popupRect.y - (nextOffsetY + popupRect.height);
 
       const nextOffsetInfo = {
         ready: true,
