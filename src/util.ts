@@ -77,10 +77,6 @@ function getPxValue(val?: string) {
   return toNum(Number.parseFloat(val), 0);
 }
 
-export const clamp = (num: number, min: number, max: number) => {
-  return Math.min(Math.max(num, min), max);
-};
-
 export interface VisibleArea {
   left: number;
   top: number;

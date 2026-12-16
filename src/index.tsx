@@ -23,8 +23,10 @@ import useDelay from './hooks/useDelay';
 import useWatch from './hooks/useWatch';
 import useWinClick from './hooks/useWinClick';
 import type { PortalProps } from '@rc-component/portal';
-import { isPointInSafeHoverArea } from './util/safeHover';
-import type { SafeHoverPoint } from './util/safeHover';
+import watchSafeHover, {
+  getActiveHover,
+  type SafeHoverMonitor,
+} from './util/watchSafeHover';
 import type {
   ActionType,
   AlignType,
@@ -32,7 +34,7 @@ import type {
   ArrowTypeOuter,
   BuildInPlacements,
 } from './interface';
-import { clamp, getAlignPopupClassName } from './util';
+import { getAlignPopupClassName } from './util';
 
 export type {
   ActionType,
@@ -399,9 +401,24 @@ export function generateTrigger(
     });
 
     // Trigger for delay
-    const delayInvoke = useDelay();
+    const { delayInvoke, clearDelay } = useDelay();
+
+    const safeHoverRef = React.useRef<{
+      monitor: SafeHoverMonitor;
+      unsubscribe: VoidFunction;
+    }>(null);
+
+    const clearSafeHover = useEvent(() => {
+      if (safeHoverRef.current) {
+        safeHoverRef.current.unsubscribe();
+        safeHoverRef.current = null;
+        clearDelay();
+      }
+    });
 
     const triggerOpen = (nextOpen: boolean, delay = 0) => {
+      clearSafeHover();
+
       // If it's controlled mode, always use internal trigger logic
       // UniqueProvider will be synced through useLayoutEffect
       if (popupVisible !== undefined) {
@@ -427,120 +444,41 @@ export function generateTrigger(
       }, delay);
     };
 
-    const safeHoverRef = React.useRef<{
-      doc: Document;
-      handler: (event: MouseEvent) => void;
-      refreshTimer: ReturnType<typeof setTimeout> | null;
-    } | null>(null);
-
-    const clearSafeHover = useEvent(() => {
-      const safeHover = safeHoverRef.current;
-
-      if (safeHover) {
-        safeHover.doc.removeEventListener('mousemove', safeHover.handler);
-
-        if (safeHover.refreshTimer) {
-          clearTimeout(safeHover.refreshTimer);
-        }
-
-        safeHoverRef.current = null;
-      }
-    });
-
-    const startSafeHover = useEvent(
-      (
-        event: React.MouseEvent<HTMLElement> | React.PointerEvent<HTMLElement>,
-      ) => {
-        if (
-          !targetEle ||
-          !popupEle ||
-          !openRef.current ||
-          mouseLeaveDelay <= 0
-        ) {
-          return false;
-        }
-
-        const leavePoint: SafeHoverPoint = [event.clientX, event.clientY];
-        const targetRect = targetEle.getBoundingClientRect();
-        const popupRect = popupEle.getBoundingClientRect();
-
-        if (
-          !isPointInSafeHoverArea(leavePoint, leavePoint, targetRect, popupRect)
-        ) {
-          return false;
-        }
-
-        const doc = targetEle.ownerDocument;
-
-        clearSafeHover();
-
-        let latestPoint = leavePoint;
-
-        const isPointSafe = (point: SafeHoverPoint) =>
-          isPointInSafeHoverArea(
-            point,
-            leavePoint,
-            targetEle.getBoundingClientRect(),
-            popupEle.getBoundingClientRect(),
-          );
-
-        // Between 1 frame and 1 second
-        const refreshDelay = clamp(mouseLeaveDelay * 1000, 1000 / 60, 1000);
-
-        const cancelRefresh = () => {
-          const safeHover = safeHoverRef.current;
-          if (safeHover?.refreshTimer) {
-            clearTimeout(safeHover.refreshTimer);
-            safeHover.refreshTimer = null;
-          }
-        };
-
-        const scheduleRefresh = () => {
-          const safeHover = safeHoverRef.current;
-
-          if (!safeHover || safeHover.refreshTimer) {
-            return;
-          }
-
-          safeHover.refreshTimer = setTimeout(() => {
-            if (isPointSafe(latestPoint)) {
-              safeHover.refreshTimer = null;
-            } else {
-              clearSafeHover();
+    const followSafeHover = (monitor: SafeHoverMonitor) => {
+      clearSafeHover();
+      const unsubscribe = monitor.subscribe(targetEle, (safe) => {
+        if (safe) {
+          clearDelay();
+        } else {
+          delayInvoke(() => {
+            // Layout may have changed during the leave delay.
+            if (!monitor.check()) {
               triggerOpen(false);
             }
-          }, refreshDelay);
-        };
+          }, mouseLeaveDelay);
+        }
+      });
+      safeHoverRef.current = { monitor, unsubscribe };
+    };
 
-        const handler = (nativeEvent: MouseEvent) => {
-          latestPoint = [nativeEvent.clientX, nativeEvent.clientY];
-
-          if (isPointSafe(latestPoint)) {
-            cancelRefresh();
-          } else {
-            scheduleRefresh();
-          }
-        };
-
-        doc.addEventListener('mousemove', handler);
-
-        safeHoverRef.current = { doc, handler, refreshTimer: null };
-
-        return true;
-      },
-    );
-
-    React.useEffect(() => {
-      return () => {
-        clearSafeHover();
-      };
-    }, [clearSafeHover]);
-
-    useLayoutEffect(() => {
-      if (!mergedOpen) {
-        clearSafeHover();
+    const startSafeHover = (event: React.MouseEvent<HTMLElement>) => {
+      if (!targetEle || !popupEle || !mergedOpen || mouseLeaveDelay <= 0) {
+        return false;
       }
-    }, [mergedOpen, clearSafeHover]);
+
+      const monitor = watchSafeHover(targetEle, popupEle, event);
+      if (!monitor) {
+        return false;
+      }
+
+      followSafeHover(monitor);
+      return true;
+    };
+
+    useLayoutEffect(
+      () => clearSafeHover,
+      [mergedOpen, targetEle, popupEle, clearSafeHover],
+    );
 
     function onEsc({ top }: Parameters<NonNullable<PortalProps['onEsc']>>[0]) {
       if (top) {
@@ -613,7 +551,12 @@ export function generateTrigger(
       }
     });
 
+    useLayoutEffect(() => {
+      safeHoverRef.current?.monitor.check();
+    }, [offsetX, offsetY, offsetR, offsetB]);
+
     const onScroll = () => {
+      safeHoverRef.current?.monitor.check();
       if (openRef.current && alignPoint && clickToHide) {
         triggerOpen(false);
       }
@@ -789,7 +732,10 @@ export function generateTrigger(
 
     if (hoverToShow) {
       const onMouseEnterCallback = (event: React.MouseEvent) => {
-        clearSafeHover();
+        const monitor = getActiveHover(targetEle);
+        if (monitor && monitor.target !== targetEle) {
+          monitor.leave();
+        }
         setMousePosByEvent(event);
       };
 
@@ -849,8 +795,17 @@ export function generateTrigger(
       };
 
       onPopupMouseLeave = () => {
-        clearSafeHover();
-        triggerOpen(false, mouseLeaveDelay);
+        // React dispatches the child's leave before the enclosing popup's.
+        const monitor = getActiveHover(popupEle);
+        if (
+          monitor &&
+          monitor.target !== targetEle &&
+          inPopupOrChild(monitor.target)
+        ) {
+          followSafeHover(monitor);
+        } else {
+          triggerOpen(false, mouseLeaveDelay);
+        }
       };
     }
 

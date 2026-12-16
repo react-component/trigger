@@ -37,11 +37,16 @@ export const isPointInRect = (point: SafeHoverPoint, rect: SafeHoverRect) => {
   );
 };
 
+interface SafeHoverGap {
+  side: SafeHoverSide;
+  value: number;
+}
+
 export const getSafeHoverSide = (
   targetRect: SafeHoverRect,
   popupRect: SafeHoverRect,
 ): SafeHoverSide | null => {
-  const gaps: { side: SafeHoverSide; value: number }[] = [
+  const gaps: SafeHoverGap[] = [
     { side: 'top', value: targetRect.top - popupRect.bottom },
     { side: 'bottom', value: popupRect.top - targetRect.bottom },
     { side: 'left', value: targetRect.left - popupRect.right },
@@ -53,25 +58,37 @@ export const getSafeHoverSide = (
   return largestGap.value > 0 ? largestGap.side : null;
 };
 
-const isLeavePointTowardsPopup = (
-  side: SafeHoverSide,
+// A leave event can land just outside the trigger. Bound the starting point
+// to the gap instead of testing it against the tip of its own triangle.
+export const getSafeHoverStartSide = (
   leavePoint: SafeHoverPoint,
   targetRect: SafeHoverRect,
-) => {
+  popupRect: SafeHoverRect,
+): SafeHoverSide | null => {
+  const side = getSafeHoverSide(targetRect, popupRect);
   const [x, y] = leavePoint;
+  const withinWidth = x >= targetRect.left - 1 && x <= targetRect.right + 1;
+  const withinHeight = y >= targetRect.top - 1 && y <= targetRect.bottom + 1;
+
   switch (side) {
-    case 'top': {
-      return y <= targetRect.top + 1;
-    }
-    case 'bottom': {
-      return y >= targetRect.bottom - 1;
-    }
-    case 'left': {
-      return x <= targetRect.left + 1;
-    }
-    case 'right': {
-      return x >= targetRect.right - 1;
-    }
+    case 'top':
+      return withinWidth && y <= targetRect.top + 1 && y >= popupRect.bottom
+        ? side
+        : null;
+    case 'bottom':
+      return withinWidth && y >= targetRect.bottom - 1 && y <= popupRect.top
+        ? side
+        : null;
+    case 'left':
+      return withinHeight && x <= targetRect.left + 1 && x >= popupRect.right
+        ? side
+        : null;
+    case 'right':
+      return withinHeight && x >= targetRect.right - 1 && x <= popupRect.left
+        ? side
+        : null;
+    default:
+      return null;
   }
 };
 
@@ -169,9 +186,9 @@ export const getSafeHoverAreaPolygons = (
   popupRect: SafeHoverRect,
   buffer = 0.5,
 ) => {
-  const side = getSafeHoverSide(targetRect, popupRect);
+  const side = getSafeHoverStartSide(leavePoint, targetRect, popupRect);
 
-  if (!side || !isLeavePointTowardsPopup(side, leavePoint, targetRect)) {
+  if (!side) {
     return [];
   }
   return [
@@ -198,7 +215,11 @@ export const isPointInSafeHoverArea = (
     return false;
   }
 
-  if (isPointInRect(point, targetRect) || isPointInRect(point, popupRect)) {
+  if (
+    (point[0] === leavePoint[0] && point[1] === leavePoint[1]) ||
+    isPointInRect(point, targetRect) ||
+    isPointInRect(point, popupRect)
+  ) {
     return true;
   }
 

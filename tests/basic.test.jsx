@@ -222,6 +222,208 @@ describe('Trigger.Basic', () => {
         expect(isPopupHidden()).toBeTruthy();
       });
 
+      function openHover(props = {}) {
+        const { container, unmount } = render(
+          <Trigger popup="popup" {...props}>
+            <button className="target">hover</button>
+          </Trigger>,
+        );
+        const target = container.querySelector('.target');
+        trigger(container, '.target', 'mouseEnter');
+        const popup = document.querySelector('.rc-trigger-popup');
+        mockRect(target, { left: 0, top: 0, width: 100, height: 20 });
+        mockRect(popup, { left: 20, top: 60, width: 60, height: 30 });
+        return { target, popup, unmount };
+      }
+
+      function enterGap(target) {
+        fireEvent.mouseLeave(target, { clientX: 50, clientY: 20 });
+        fireEvent.mouseMove(document, { clientX: 50, clientY: 40 });
+      }
+
+      it('hands hover to an adjacent trigger even inside the gap', () => {
+        const { container } = render(
+          <>
+            <Trigger popup="A" popupClassName="popup-a">
+              <button className="a">A</button>
+            </Trigger>
+            <Trigger popup="B" popupClassName="popup-b">
+              <button className="b">B</button>
+            </Trigger>
+          </>,
+        );
+        const a = container.querySelector('.a');
+        const b = container.querySelector('.b');
+        trigger(container, '.a', 'mouseEnter');
+        mockRect(a, { left: 0, top: 80, width: 100, height: 20 });
+        mockRect(b, { left: 0, top: 60, width: 100, height: 20 });
+        mockRect(document.querySelector('.popup-a'), {
+          left: 20,
+          top: 40,
+          width: 60,
+          height: 30,
+        });
+
+        fireEvent.mouseOut(a, { relatedTarget: b, clientX: 50, clientY: 77 });
+        fireEvent.mouseMove(b, { clientX: 50, clientY: 77 });
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupClassHidden('.popup-a')).toBe(true);
+        expect(isPopupClassHidden('.popup-b')).toBe(false);
+      });
+
+      it('keeps the parent open across a nested popup gap and closes both on exit', () => {
+        const onParentChange = jest.fn();
+        const onChildChange = jest.fn();
+        const { container } = render(
+          <Trigger
+            onOpenChange={onParentChange}
+            popupClassName="parent"
+            popup={
+              <Trigger
+                popup="child"
+                popupClassName="child"
+                onOpenChange={onChildChange}
+              >
+                <button className="inner">inner</button>
+              </Trigger>
+            }
+          >
+            <button className="outer">outer</button>
+          </Trigger>,
+        );
+        trigger(container, '.outer', 'mouseEnter');
+        trigger(document, '.inner', 'mouseEnter');
+        const inner = document.querySelector('.inner');
+        mockRect(inner, { left: 0, top: 60, width: 100, height: 20 });
+        mockRect(document.querySelector('.child'), {
+          left: 120,
+          top: 60,
+          width: 60,
+          height: 30,
+        });
+
+        fireEvent.mouseLeave(inner, { clientX: 102, clientY: 70 });
+        fireEvent.mouseMove(document, { clientX: 110, clientY: 70 });
+        act(() => jest.advanceTimersByTime(1000));
+        expect(onParentChange.mock.calls).toEqual([[true]]);
+        expect(onChildChange.mock.calls).toEqual([[true]]);
+
+        fireEvent.mouseMove(document, { clientX: 110, clientY: 150 });
+        act(() => jest.advanceTimersByTime(100));
+        expect(onChildChange.mock.calls).toEqual([[true], [false]]);
+        expect(onParentChange.mock.calls).toEqual([[true], [false]]);
+      });
+
+      it('allows diagonal travel starting one pixel beyond the trigger', () => {
+        const { target } = openHover();
+        fireEvent.mouseLeave(target, { clientX: 10, clientY: 21 });
+        for (const clientX of [20, 30, 40]) {
+          act(() => jest.advanceTimersByTime(40));
+          fireEvent.mouseMove(document, { clientX, clientY: clientX + 11 });
+        }
+        expect(isPopupHidden()).toBe(false);
+      });
+
+      it('does not start tracking when the pointer jumps past the popup', () => {
+        const { target, popup } = openHover();
+        mockRect(popup, { left: 120, top: 0, width: 60, height: 30 });
+        fireEvent.mouseLeave(target, { clientX: 200, clientY: 10 });
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(true);
+      });
+
+      it('cancels the pending close on focus', () => {
+        const { target } = openHover({ action: ['hover', 'focus'] });
+        enterGap(target);
+        fireEvent.mouseMove(document, { clientX: 150, clientY: 40 });
+        act(() => jest.advanceTimersByTime(50));
+        fireEvent.focus(target);
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(false);
+      });
+
+      it('honors the entire leave delay from the first unsafe movement', () => {
+        const { target } = openHover({ mouseLeaveDelay: 2 });
+        enterGap(target);
+        fireEvent.mouseMove(document, { clientX: 150, clientY: 40 });
+        act(() => jest.advanceTimersByTime(1100));
+        fireEvent.mouseMove(document, { clientX: 160, clientY: 40 });
+        act(() => jest.advanceTimersByTime(899));
+        expect(isPopupHidden()).toBe(false);
+        act(() => jest.advanceTimersByTime(1));
+        expect(isPopupHidden()).toBe(true);
+      });
+
+      it('detects movement even if propagation stops', () => {
+        const { target } = openHover();
+        const { container } = render(
+          <div onMouseMove={(e) => e.stopPropagation()} />,
+        );
+        enterGap(target);
+        fireEvent.mouseMove(container.firstChild, {
+          clientX: 150,
+          clientY: 40,
+        });
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(true);
+      });
+
+      it.each(['iframe', 'window'])(
+        'closes when moving from the gap to the %s',
+        (destination) => {
+          const { target } = openHover();
+          const { container } = render(<iframe title="frame" />);
+          enterGap(target);
+          fireEvent.mouseOut(document.body, {
+            relatedTarget:
+              destination === 'iframe' ? container.firstChild : null,
+          });
+          act(() => jest.advanceTimersByTime(100));
+          expect(isPopupHidden()).toBe(true);
+        },
+      );
+
+      it('ignores transitions within the document but closes on window blur', () => {
+        const { target } = openHover();
+        enterGap(target);
+        fireEvent.mouseOut(document.body, {
+          relatedTarget: document.documentElement,
+        });
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(false);
+
+        fireEvent.blur(window);
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(true);
+      });
+
+      it('stops tracking and cancels the pending close on unmount', () => {
+        const onOpenChange = jest.fn();
+        const { target, unmount } = openHover({ onOpenChange });
+        enterGap(target);
+        fireEvent.mouseMove(document, { clientX: 150, clientY: 40 });
+        unmount();
+        target.getBoundingClientRect.mockClear();
+        fireEvent.mouseMove(document, { clientX: 50, clientY: 40 });
+        act(() => jest.advanceTimersByTime(100));
+        expect(target.getBoundingClientRect).not.toHaveBeenCalled();
+        expect(onOpenChange.mock.calls).toEqual([[true]]);
+      });
+
+      it('rechecks the stationary pointer when the page scrolls', () => {
+        const { target, popup } = openHover();
+        enterGap(target);
+        fireEvent.scroll(window);
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(false);
+
+        mockRect(target, { left: 0, top: -100, width: 100, height: 20 });
+        mockRect(popup, { left: 20, top: -40, width: 60, height: 30 });
+        fireEvent.scroll(window);
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBe(true);
+      });
+
       it('keeps popup open while mouse moves through safe hover area', () => {
         const { container } = render(
           <Trigger

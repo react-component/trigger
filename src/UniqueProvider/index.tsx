@@ -58,7 +58,7 @@ const UniqueProvider = ({
   // Store the isOpen function from the latest show call
   const isOpenRef = React.useRef<(() => boolean) | null>(null);
 
-  const delayInvoke = useDelay();
+  const { delayInvoke } = useDelay();
 
   const show = useEvent(
     (showOptions: UniqueShowOptions, isOpen: () => boolean) => {

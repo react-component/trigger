@@ -29,5 +29,5 @@ export default function useDelay() {
     };
   }, []);
 
-  return delayInvoke;
+  return { delayInvoke, clearDelay };
 }
