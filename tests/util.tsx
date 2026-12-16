@@ -73,14 +73,14 @@ export class FakeMouseEvent extends MouseEvent {
     } = values;
     super(type, mouseValues);
 
-    Object.assign(this, {
-      offsetX: offsetX || 0,
-      offsetY: offsetY || 0,
-      pageX: pageX || 0,
-      pageY: pageY || 0,
-      x: x || 0,
-      y: y || 0,
-      ...(preventDefault ? { preventDefault } : {}),
+    Object.defineProperties(this, {
+      offsetX: { value: offsetX || 0 },
+      offsetY: { value: offsetY || 0 },
+      pageX: { value: pageX || 0 },
+      pageY: { value: pageY || 0 },
+      x: { value: x || 0 },
+      y: { value: y || 0 },
+      ...(preventDefault ? { preventDefault: { value: preventDefault } } : {}),
     });
   }
 }

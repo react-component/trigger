@@ -978,6 +978,7 @@ describe('Trigger.Basic', () => {
 
     expect(document.querySelector('.rc-trigger-popup')).toHaveStyle({
       ...style,
+      color: 'rgb(255, 0, 0)',
       top: '100px',
     });
   });
