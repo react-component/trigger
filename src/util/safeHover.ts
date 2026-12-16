@@ -72,9 +72,6 @@ const isLeavePointTowardsPopup = (
     case 'right': {
       return x >= targetRect.right - 1;
     }
-    default: {
-      return false;
-    }
   }
 };
 
@@ -125,9 +122,6 @@ const getSafeHoverGapPolygon = (
         [popupRect.left + 1, top],
       ];
     }
-    default: {
-      return [];
-    }
   }
 };
 
@@ -165,9 +159,6 @@ const getSafeHoverIntentPolygon = (
         [popupRect.left - buffer, popupRect.top - buffer],
         [popupRect.left - buffer, popupRect.bottom + buffer],
       ];
-    }
-    default: {
-      return [];
     }
   }
 };

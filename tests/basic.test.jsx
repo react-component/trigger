@@ -4,7 +4,7 @@ import { spyElementPrototypes } from '@rc-component/util/lib/test/domHook';
 import React, { StrictMode, createRef } from 'react';
 import ReactDOM, { createPortal } from 'react-dom';
 import Trigger from '../src';
-import { awaitFakeTimer, placementAlignMap } from './util';
+import { awaitFakeTimer, getMouseEvent, placementAlignMap } from './util';
 
 jest.mock('@rc-component/util/lib/hooks/useId', () => {
   const origin = jest.requireActual('react');
@@ -189,6 +189,37 @@ describe('Trigger.Basic', () => {
         fireEvent.pointerLeave(container.querySelector('.target'));
         trigger(document, '.rc-trigger-popup', 'pointerEnter');
         expect(isPopupHidden()).toBeFalsy();
+      });
+
+      it('keeps the popup open when the pointer leaves toward it', () => {
+        const onPointerLeave = jest.fn();
+        const { container } = render(
+          <Trigger action="hover" mouseLeaveDelay={0.1} popup="popup">
+            <div className="target" onPointerLeave={onPointerLeave}>
+              hover
+            </div>
+          </Trigger>,
+        );
+
+        const target = container.querySelector('.target');
+        trigger(container, '.target', 'pointerEnter');
+        const popup = document.querySelector('.rc-trigger-popup');
+        mockRect(target, { left: 0, top: 0, width: 100, height: 20 });
+        mockRect(popup, { left: 20, top: 60, width: 60, height: 30 });
+
+        // React derives pointerLeave from pointerout. Supply coordinates in jsdom.
+        fireEvent(
+          target,
+          getMouseEvent('pointerout', { clientX: 50, clientY: 20 }),
+        );
+        act(() => jest.advanceTimersByTime(100));
+
+        expect(onPointerLeave).toHaveBeenCalledTimes(1);
+        expect(isPopupHidden()).toBeFalsy();
+
+        fireEvent.mouseMove(document, { clientX: 150, clientY: 40 });
+        act(() => jest.advanceTimersByTime(100));
+        expect(isPopupHidden()).toBeTruthy();
       });
 
       it('keeps popup open while mouse moves through safe hover area', () => {

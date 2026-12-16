@@ -32,6 +32,17 @@ describe('safeHover util', () => {
     expect(getSafeHoverSide(target, rect(45, 45, 20, 20))).toBeNull();
   });
 
+  it('only creates a safe area when there is a gap', () => {
+    const target = rect(0, 0, 100, 20);
+    const leavePoint: [number, number] = [50, 20];
+    const polygonsAt = (top: number) =>
+      getSafeHoverAreaPolygons(leavePoint, target, rect(20, top, 60, 30));
+
+    expect(polygonsAt(19)).toEqual([]);
+    expect(polygonsAt(20)).toEqual([]);
+    expect(polygonsAt(21)).toHaveLength(2);
+  });
+
   it('keeps the vertical gap and diagonal intent safe', () => {
     const target = rect(0, 0, 100, 20);
     const popup = rect(20, 60, 60, 30);
