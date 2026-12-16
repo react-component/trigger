@@ -433,15 +433,15 @@ export function generateTrigger(
 
     // ========================== Motion ============================
     const [inMotion, setInMotion] = React.useState(false);
+    // Avoid `inMotion` sticking at true when the effect reconnects (Activity)
+    const prevOpenRef = React.useRef(false);
 
-    useLayoutEffect(
-      (firstMount) => {
-        if (!firstMount || mergedOpen) {
-          setInMotion(true);
-        }
-      },
-      [mergedOpen],
-    );
+    useLayoutEffect(() => {
+      if (prevOpenRef.current !== mergedOpen) {
+        prevOpenRef.current = mergedOpen;
+        setInMotion(true);
+      }
+    }, [mergedOpen]);
 
     const [motionPrepareResolve, setMotionPrepareResolve] =
       React.useState<VoidFunction>(null);
