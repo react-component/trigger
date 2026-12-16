@@ -60,14 +60,21 @@ const isLeavePointTowardsPopup = (
 ) => {
   const [x, y] = leavePoint;
   switch (side) {
-    case 'top':
+    case 'top': {
       return y <= targetRect.top + 1;
-    case 'bottom':
+    }
+    case 'bottom': {
       return y >= targetRect.bottom - 1;
-    case 'left':
+    }
+    case 'left': {
       return x <= targetRect.left + 1;
-    case 'right':
+    }
+    case 'right': {
       return x >= targetRect.right - 1;
+    }
+    default: {
+      return false;
+    }
   }
 };
 
@@ -86,34 +93,41 @@ const getSafeHoverGapPolygon = (
   const top = horizontalRect.top - buffer;
   const bottom = horizontalRect.bottom + buffer;
   switch (side) {
-    case 'top':
+    case 'top': {
       return [
         [left, popupRect.bottom - 1],
         [left, targetRect.top + 1],
         [right, targetRect.top + 1],
         [right, popupRect.bottom - 1],
       ];
-    case 'bottom':
+    }
+    case 'bottom': {
       return [
         [left, targetRect.bottom - 1],
         [left, popupRect.top + 1],
         [right, popupRect.top + 1],
         [right, targetRect.bottom - 1],
       ];
-    case 'left':
+    }
+    case 'left': {
       return [
         [popupRect.right - 1, top],
         [popupRect.right - 1, bottom],
         [targetRect.left + 1, bottom],
         [targetRect.left + 1, top],
       ];
-    case 'right':
+    }
+    case 'right': {
       return [
         [targetRect.right - 1, top],
         [targetRect.right - 1, bottom],
         [popupRect.left + 1, bottom],
         [popupRect.left + 1, top],
       ];
+    }
+    default: {
+      return [];
+    }
   }
 };
 
@@ -124,30 +138,37 @@ const getSafeHoverIntentPolygon = (
   buffer: number,
 ): SafeHoverPoint[] => {
   switch (side) {
-    case 'top':
+    case 'top': {
       return [
         leavePoint,
         [popupRect.left - buffer, popupRect.bottom + buffer],
         [popupRect.right + buffer, popupRect.bottom + buffer],
       ];
-    case 'bottom':
+    }
+    case 'bottom': {
       return [
         leavePoint,
         [popupRect.right + buffer, popupRect.top - buffer],
         [popupRect.left - buffer, popupRect.top - buffer],
       ];
-    case 'left':
+    }
+    case 'left': {
       return [
         leavePoint,
         [popupRect.right + buffer, popupRect.bottom + buffer],
         [popupRect.right + buffer, popupRect.top - buffer],
       ];
-    case 'right':
+    }
+    case 'right': {
       return [
         leavePoint,
         [popupRect.left - buffer, popupRect.top - buffer],
         [popupRect.left - buffer, popupRect.bottom + buffer],
       ];
+    }
+    default: {
+      return [];
+    }
   }
 };
 
