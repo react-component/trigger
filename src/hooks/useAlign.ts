@@ -22,9 +22,9 @@ function getUnitOffset(size: number, offset: OffsetType = 0) {
   const offsetStr = `${offset}`;
   const cells = offsetStr.match(/^(.*)\%$/);
   if (cells) {
-    return size * (parseFloat(cells[1]) / 100);
+    return size * (Number.parseFloat(cells[1]) / 100);
   }
-  return parseFloat(offsetStr);
+  return Number.parseFloat(offsetStr);
 }
 
 function getNumberOffset(
@@ -149,9 +149,8 @@ export default function useAlign(
     if (!popupEle || mobile) {
       return [];
     }
-
     return collectScroller(popupEle);
-  }, [popupEle]);
+  }, [mobile, popupEle]);
 
   // ========================= Flip ==========================
   // We will memo flip info.
@@ -188,7 +187,6 @@ export default function useAlign(
       const originOverflow = popupElement.style.overflow;
       const originOverflowX = popupElement.style.overflowX;
       const originOverflowY = popupElement.style.overflowY;
-
 
       // Placement
       const placementInfo: AlignType = {
@@ -307,10 +305,10 @@ export default function useAlign(
 
       // Calculate scale
       const scaleX = toNum(
-        Math.round((popupWidth / parseFloat(width)) * 1000) / 1000,
+        Math.round((popupWidth / Number.parseFloat(width)) * 1000) / 1000,
       );
       const scaleY = toNum(
-        Math.round((popupHeight / parseFloat(height)) * 1000) / 1000,
+        Math.round((popupHeight / Number.parseFloat(height)) * 1000) / 1000,
       );
 
       // No need to align since it's not visible in view
