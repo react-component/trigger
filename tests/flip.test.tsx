@@ -185,6 +185,37 @@ describe('Trigger.Align', () => {
   });
 
   describe('flip if can', () => {
+    it('flips both axes when the popup starts beyond a viewport corner', async () => {
+      spanRect.x = 99;
+      spanRect.y = 99;
+      popupRect.width = 30;
+      popupRect.height = 30;
+
+      render(
+        <Trigger
+          popupVisible
+          popupPlacement="bottomRight"
+          builtinPlacements={{
+            bottomRight: {
+              points: ['tl', 'br'],
+              offset: [8, 8],
+              overflow: { adjustX: true, adjustY: true },
+            },
+            topLeft: { points: ['br', 'tl'] },
+          }}
+          popup={<strong>trigger</strong>}
+        >
+          <span className="target" />
+        </Trigger>,
+      );
+
+      await flush();
+
+      expect(
+        document.querySelector('.rc-trigger-popup-placement-topLeft'),
+      ).toBeTruthy();
+    });
+
     const list = [
       {
         placement: 'right',
