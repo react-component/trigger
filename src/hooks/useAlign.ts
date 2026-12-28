@@ -370,7 +370,9 @@ export default function useAlign(
         const visibleR = Math.min(r, area.right);
         const visibleB = Math.min(b, area.bottom);
 
-        return Math.max(0, (visibleR - visibleL) * (visibleB - visibleT));
+        return (
+          Math.max(0, visibleR - visibleL) * Math.max(0, visibleB - visibleT)
+        );
       }
 
       const originIntersectionVisibleArea = getIntersectionVisibleArea(
